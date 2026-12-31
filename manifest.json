@@ -1,0 +1,17 @@
+{
+  "name": "سجل تحاليل المعمل — متابعة ومزامنة فورية",
+  "short_name": "سجل المعمل",
+  "description": "تطبيق مشترك لتسجيل تحاليل المعمل (حالات جديدة، إعادة، كمية عشرية) مع مزامنة لحظية وجرد شهري تلقائي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0F4C81",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

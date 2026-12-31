@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F4C81" />
+  <meta name="description" content="تطبيق مشترك لتسجيل تحاليل المعمل مع مزامنة لحظية فورية وجرد شهري تلقائي ودعم الأرقام العشرية" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="سجل المعمل" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>سجل تحاليل المعمل — متابعة ومزامنة فورية</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Firebase Compat SDKs (loaded only when online to enable instant WebSocket sync) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Header -->
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <img src="./icon.svg" alt="" class="brand-icon" />
+        <div class="brand-text">
+          <h1>سجل المعمل</h1>
+          <button type="button" id="syncStatusPill" class="sync-pill offline" title="حالة المزامنة">
+            <span class="status-dot"></span>
+            <span id="syncStatusText">غير متصل — وضع محلي</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="month-chip" title="اختيار الشهر">
+          <input id="monthInput" type="month" class="ltr tabular" />
+        </label>
+        <button type="button" id="exportExcelBtn" class="btn btn-primary btn-sm" title="تصدير ملف Excel بشيتين ومعادلات">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="hide-xs">Excel</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Desktop Top Navigation Tabs -->
+    <nav class="desktop-nav no-print" aria-label="التنقل الرئيسي">
+      <button type="button" class="nav-item active" data-tab="daily">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>الإدخال اليومي</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="summary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>الجرد والملخص</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="matrix">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span>الجدول (1–31)</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="activity">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>سجل النشاط</span>
+        <span id="desktopActivityDot" class="unread-dot hidden"></span>
+      </button>
+      <button type="button" class="nav-item" data-tab="settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>المشاركة والإعدادات</span>
+      </button>
+    </nav>
+
+    <!-- Honest Offline Warning Banner (hidden once Firebase live sync is active) -->
+    <div id="offlineBanner" class="offline-banner no-print">
+      <div class="offline-banner-text">
+        <strong>المزامنة الفورية غير مفعّلة بعد:</strong>
+        <span>التعديلات بتتحفظ على جهازك ده فقط. اربط Firebase مرة واحدة عشان التعديلات توصل للشخص التاني فورًا.</span>
+      </div>
+      <button type="button" id="openSyncSetupBtn" class="btn btn-primary btn-sm">تفعيل المزامنة</button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: DAILY ENTRY -->
+      <section id="tab-daily" class="tab-panel">
+        <div class="surface day-controls">
+          <div class="day-bar">
+            <div class="day-stepper">
+              <button type="button" id="prevDayBtn" class="icon-btn" aria-label="اليوم السابق">‹</button>
+              <select id="daySelect" class="select day-select"></select>
+              <button type="button" id="nextDayBtn" class="icon-btn" aria-label="اليوم التالي">›</button>
+              <button type="button" id="todayBtn" class="btn btn-ghost btn-sm">اليوم</button>
+            </div>
+
+            <div class="filter-row">
+              <input id="dailySearch" class="input search-input" type="search" placeholder="ابحث عن تحليل (Bcr, 17P53)..." />
+              <select id="dailyFilter" class="select">
+                <option value="all">الكل</option>
+                <option value="filled">المُسجَّل اليوم</option>
+                <option value="monthActive">المُسجَّل بالشهر</option>
+                <option value="empty">بدون بيانات اليوم</option>
+              </select>
+              <label class="step-chip" title="مقدار الزيادة والنقصان لزرّي + و − في الكمية">
+                <span>خطوة</span>
+                <select id="qtyStepSelect" class="ltr">
+                  <option value="0.1">0.1</option>
+                  <option value="0.25">0.25</option>
+                  <option value="0.5" selected>0.5</option>
+                  <option value="1">1</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="day-kpis">
+            <div class="kpi-tile">
+              <span class="kpi-lbl">جديدة اليوم</span>
+              <span id="dayTotalNew" class="kpi-num tabular c-new">0</span>
+              <span id="dayMonthNew" class="kpi-sub tabular">تراكمي: 0</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-lbl">إعادة اليوم</span>
+              <span id="dayTotalRep" class="kpi-num tabular c-rep">0</span>
+              <span id="dayMonthRep" class="kpi-sub tabular">تراكمي: 0</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-lbl">تشغيل اليوم</span>
+              <span id="dayTotalRuns" class="kpi-num tabular">0</span>
+              <span id="dayMonthRuns" class="kpi-sub tabular">تراكمي: 0</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-lbl">كمية اليوم</span>
+              <span id="dayTotalQty" class="kpi-num tabular c-qty">0</span>
+              <span id="dayMonthQty" class="kpi-sub tabular">تراكمي: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="dailyCardsGrid" class="cards-grid"></div>
+      </section>
+
+      <!-- TAB 2: INVENTORY / MONTHLY SUMMARY -->
+      <section id="tab-summary" class="tab-panel hidden print-area">
+        <div class="print-header">
+          <h2>جرد وملخص تحاليل المعمل — <span id="printMonthTitle"></span></h2>
+          <p>إجمالي الحالات الجديدة (بدون إعادة) + حالات الإعادة + إجمالي التشغيل + نسبة الإعادة + إجمالي الكمية</p>
+        </div>
+
+        <div class="kpi-grid-4">
+          <div class="surface kpi-card">
+            <span class="kpi-lbl">الحالات الجديدة (بدون إعادة)</span>
+            <span id="sumKpiNew" class="kpi-big tabular c-new">0</span>
+          </div>
+          <div class="surface kpi-card">
+            <span class="kpi-lbl">حالات الإعادة</span>
+            <span id="sumKpiRep" class="kpi-big tabular c-rep">0</span>
+          </div>
+          <div class="surface kpi-card">
+            <span class="kpi-lbl">إجمالي التشغيل</span>
+            <div class="kpi-inline">
+              <span id="sumKpiRuns" class="kpi-big tabular">0</span>
+              <span id="sumKpiRate" class="kpi-rate tabular">0.0% إعادة</span>
+            </div>
+          </div>
+          <div class="surface kpi-card">
+            <span class="kpi-lbl">إجمالي الكمية</span>
+            <span id="sumKpiQty" class="kpi-big tabular c-qty">0</span>
+          </div>
+        </div>
+
+        <div class="surface toolbar no-print">
+          <div class="filter-row">
+            <input id="summarySearch" class="input search-input" type="search" placeholder="بحث في الجرد..." />
+            <label class="checkbox-lbl">
+              <input id="summaryOnlyActive" type="checkbox" />
+              <span>المُسجَّل فقط</span>
+            </label>
+          </div>
+          <div class="toolbar-right">
+            <select id="summarySort" class="select">
+              <option value="order">الترتيب الأصلي</option>
+              <option value="new">الأكثر حالات جديدة</option>
+              <option value="rep">الأكثر إعادة</option>
+              <option value="rate">أعلى نسبة إعادة</option>
+              <option value="qty">الأكثر كمية</option>
+            </select>
+            <button type="button" id="printBtn" class="btn btn-sm">طباعة</button>
+          </div>
+        </div>
+
+        <div class="surface table-card">
+          <div class="table-wrap">
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th class="col-idx">م</th>
+                  <th class="col-name">اسم التحليل</th>
+                  <th>الجديدة<span class="hide-xs"> (بدون إعادة)</span></th>
+                  <th>الإعادة</th>
+                  <th>التشغيل</th>
+                  <th>نسبة الإعادة</th>
+                  <th>إجمالي الكمية</th>
+                </tr>
+              </thead>
+              <tbody id="summaryBody"></tbody>
+              <tfoot id="summaryFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FULL 31-DAY MATRIX -->
+      <section id="tab-matrix" class="tab-panel hidden">
+        <div class="surface toolbar">
+          <div class="filter-row">
+            <input id="matrixSearch" class="input search-input" type="search" placeholder="بحث في الجدول..." />
+            <label class="checkbox-lbl">
+              <input id="matrixOnlyActive" type="checkbox" />
+              <span>التحاليل التي بها بيانات فقط</span>
+            </label>
+          </div>
+          <span class="muted-note">اضغط على أي خانة للتعديل — الأرقام العشرية والتجميع تلقائي</span>
+        </div>
+
+        <div class="matrix-wrap">
+          <table class="matrix-table">
+            <thead id="matrixHead"></thead>
+            <tbody id="matrixBody"></tbody>
+            <tfoot id="matrixFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: LIVE ACTIVITY LOG -->
+      <section id="tab-activity" class="tab-panel hidden">
+        <div class="surface toolbar">
+          <div>
+            <h2 class="section-title">سجل النشاط والتعديلات المباشر</h2>
+            <p class="muted-note">يظهر هنا كل ما يتم تسجيله فورًا لمتابعة ما أضفته أنت والشخص الآخر لحظة بلحظة.</p>
+          </div>
+          <button type="button" id="clearLocalActivityBtn" class="btn btn-sm">مسح السجل المحلي</button>
+        </div>
+
+        <div id="activityFeed" class="surface activity-feed"></div>
+      </section>
+
+      <!-- TAB 5: SETTINGS & LIVE SYNC -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="settings-grid">
+          <div class="settings-col">
+            <!-- User identity -->
+            <div class="surface card-pad stack">
+              <div>
+                <h2 class="section-title">هويتك في المزامنة</h2>
+                <p class="muted-note">اكتب اسمك عشان يظهر عند الشخص التاني في إشعارات التحديث وسجل النشاط.</p>
+              </div>
+              <label class="field">
+                <span>اسمك</span>
+                <input id="editorNameInput" class="input" type="text" placeholder="مثال: د. أحمد" />
+              </label>
+            </div>
+
+            <!-- Live Sync Status & Share -->
+            <div class="surface card-pad stack">
+              <div>
+                <h2 class="section-title">المزامنة الفورية والمشاركة</h2>
+                <p id="settingsSyncSummary" class="muted-note">غير مفعّلة بعد — اضغط لتفعيل المزامنة عبر Firebase Firestore (مجاني وسريع جدًا).</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="settingsOpenSyncBtn" class="btn btn-primary">إعداد / تعديل الربط السحابي</button>
+                <button type="button" id="copyShareLinkBtn" class="btn hidden">نسخ رابط المشاركة للشخص التاني</button>
+              </div>
+              <button type="button" id="disconnectSyncBtn" class="btn btn-danger-outline btn-sm hidden">فصل المزامنة السحابية</button>
+            </div>
+
+            <!-- Backup & Reset -->
+            <div class="surface card-pad stack">
+              <h2 class="section-title">نسخ احتياطي وإدارة الشهر</h2>
+              <div class="btn-row">
+                <button type="button" id="exportJsonBtn" class="btn btn-sm">تنزيل JSON</button>
+                <label class="btn btn-sm">
+                  استعادة JSON
+                  <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+                </label>
+              </div>
+              <button type="button" id="clearMonthBtn" class="btn btn-danger-outline btn-sm">مسح أرقام الشهر الحالي فقط</button>
+            </div>
+          </div>
+
+          <!-- Manage Tests -->
+          <div class="surface card-pad stack">
+            <div class="toolbar-compact">
+              <div>
+                <h2 class="section-title">إدارة التحاليل (<span id="testCountLabel">40</span>)</h2>
+                <p class="muted-note">أي تعديل في الأسماء أو إضافة تحليل يتزامن فورًا مع الشخص الآخر.</p>
+              </div>
+              <div class="add-test-row">
+                <input id="newTestNameInput" class="input" type="text" placeholder="اسم تحليل جديد..." />
+                <input id="newTestUnitInput" class="input unit-input" type="text" placeholder="الوحدة" />
+                <button type="button" id="addTestBtn" class="btn btn-primary btn-sm">+ إضافة</button>
+              </div>
+            </div>
+            <div id="testsManageList" class="manage-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav class="bottom-nav no-print" aria-label="التنقل السفلي">
+      <button type="button" class="bnav-item active" data-tab="daily">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>اليوم</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="summary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>الجرد</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="matrix">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span>الجدول</span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="activity">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>النشاط</span>
+        <span id="mobileActivityDot" class="unread-dot hidden"></span>
+      </button>
+      <button type="button" class="bnav-item" data-tab="settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Firebase Live Sync Setup Modal -->
+  <div id="syncModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-backdrop" id="syncModalBackdrop"></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="syncModalTitle">تفعيل المزامنة الفورية (Firebase Firestore)</h2>
+        <button type="button" id="closeSyncModalBtn" class="icon-btn" aria-label="إغلاق">×</button>
+      </div>
+      <div class="modal-body stack">
+        <ol class="setup-steps">
+          <li>افتح <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console</a> واعمل مشروع مجاني (بدون بطاقة).</li>
+          <li>ادخل على <strong>Firestore Database</strong> ← <strong>Create database</strong> (Test mode كبداية).</li>
+          <li>من إعدادات المشروع ← <strong>Add app (Web)</strong> ← انسخ كود <code>firebaseConfig</code> والصقه هنا:</li>
+        </ol>
+        <label class="field">
+          <span>كود firebaseConfig (أو JSON)</span>
+          <textarea id="firebaseConfigInput" class="input ltr mono" rows="5" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+        </label>
+        <label class="field">
+          <span>كود المعمل / الغرفة المشتركة (أي اسم تختاروه سوا)</span>
+          <input id="roomCodeInput" class="input ltr" type="text" placeholder="مثال: lab-fish-1" value="lab-main" />
+        </label>
+        <p id="syncSetupError" class="error-text hidden"></p>
+        <div class="modal-actions">
+          <button type="button" id="saveSyncConfigBtn" class="btn btn-primary">حفظ وتفعيل المزامنة الآن</button>
+          <button type="button" id="cancelSyncModalBtn" class="btn">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
