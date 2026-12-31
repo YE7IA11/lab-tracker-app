@@ -88,16 +88,31 @@
     return String(raw || "lab-main").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || "lab-main";
   }
 
-  // Parse either strict JSON or raw JS `const firebaseConfig = { ... };`
+  // Parse strict JSON, raw JS `firebaseConfig = { ... }`, or full Firebase Console snippet with `import { ... }`
   function parseFirebaseConfig(raw) {
     const txt = String(raw || "").trim();
     if (!txt) throw new Error("من فضلك الصق كود firebaseConfig.");
-    const firstBrace = txt.indexOf("{");
-    const lastBrace = txt.lastIndexOf("}");
-    if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-      throw new Error("لم يتم العثور على كائن الإعدادات { ... }.");
+
+    let body = "";
+    const namedMatch = txt.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/);
+    if (namedMatch) {
+      body = namedMatch[1];
+    } else {
+      // Fallback: pick the brace block that contains apiKey (ignoring `import { ... }`)
+      const blocks = txt.match(/\{[^{}]*\}/g) || [];
+      const hit = blocks.find(b => b.includes("apiKey"));
+      if (hit) {
+        body = hit;
+      } else {
+        const firstBrace = txt.indexOf("{");
+        const lastBrace = txt.lastIndexOf("}");
+        if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+          throw new Error("لم يتم العثور على كائن الإعدادات { ... }.");
+        }
+        body = txt.slice(firstBrace, lastBrace + 1);
+      }
     }
-    let body = txt.slice(firstBrace, lastBrace + 1);
+
     let obj = null;
     try {
       obj = JSON.parse(body);
@@ -112,7 +127,7 @@
       try {
         obj = JSON.parse(jsonLike);
       } catch {
-        throw new Error("صيغة firebaseConfig غير صحيحة. انسخه كاملًا بين القوسين { }.");
+        throw new Error("صيغة firebaseConfig غير صحيحة. انسخ الكود من زر النسخ في Firebase.");
       }
     }
     if (!obj || !obj.apiKey || !obj.projectId) {

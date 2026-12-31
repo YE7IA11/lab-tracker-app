@@ -1,4 +1,4 @@
-const CACHE_NAME = "lab-tracker-pwa-v1";
+const CACHE_NAME = "lab-tracker-pwa-v2";
 const SHELL_FILES = [
   "./",
   "./index.html",
